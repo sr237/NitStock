@@ -64,6 +64,8 @@ router.post('/:customerId/:ticker/sell', async (req, res, next) => {
   let conn;
   try {
     conn = await db.getConnection();
+    // Under TiDB's default snapshot isolation, the holdings SUM could be stale after waiting for this lock.
+    await conn.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await conn.beginTransaction();
     const [customers] = await conn.execute(
       'SELECT Customer_ID FROM CUSTOMER WHERE Customer_ID=? FOR UPDATE', [customerId]);
